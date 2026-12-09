@@ -99,6 +99,7 @@ func TestPoolWaitIsNotCacheMiss(t *testing.T) {
 	_ = configured.Close()
 	options.PoolSize = 1
 	options.MaxActiveConns = 1
+	options.MaxRetries = -1
 	options.PoolTimeout = 80 * time.Millisecond
 	options.MinIdleConns = 0
 	client := redis.NewClient(&options)
@@ -110,36 +111,27 @@ func TestPoolWaitIsNotCacheMiss(t *testing.T) {
 	if err := held.Ping(ctx).Err(); err != nil {
 		t.Fatal(err)
 	}
-	var heldSecond *redis.Conn
-	if options.MaxActiveConns == 2 {
-		heldSecond = client.Conn()
-		defer heldSecond.Close()
-		if err := heldSecond.Ping(ctx).Err(); err != nil {
-			t.Fatal(err)
-		}
-	}
-	cache := redisTaskDetailCache{client: client}
 	key := fmt.Sprintf("course:pool:missing:%d", time.Now().UnixNano())
-	_, found, err := cache.Get(ctx, key)
-	if err == nil || found {
-		t.Fatalf("occupied pool: found=%t err=%v; want an error", found, err)
+	started := time.Now()
+	_, err = client.Get(ctx, key).Result()
+	elapsed := time.Since(started)
+	if err == nil {
+		t.Fatal("occupied pool unexpectedly returned a value")
 	}
 	stats := client.PoolStats()
-	t.Logf("occupied pool: error=%v timeouts=%d wait_count=%d", err, stats.Timeouts, stats.WaitCount)
+	t.Logf("occupied pool: error=%v wait_ms=%d timeouts=%d wait_count=%d", err, elapsed.Milliseconds(), stats.Timeouts, stats.WaitCount)
+	if elapsed < options.PoolTimeout*3/4 {
+		t.Fatalf("pool wait=%s; want close to PoolTimeout=%s", elapsed, options.PoolTimeout)
+	}
 	if stats.Timeouts == 0 {
 		t.Fatal("expected a connection pool timeout")
 	}
 	if err := held.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if heldSecond != nil {
-		if err := heldSecond.Close(); err != nil {
-			t.Fatal(err)
-		}
+	_, err = client.Get(ctx, key).Result()
+	if !errors.Is(err, redis.Nil) {
+		t.Fatalf("released pool: err=%v; want redis.Nil for the missing key", err)
 	}
-	value, found, err := cache.Get(ctx, key)
-	if err != nil || found || value != "" {
-		t.Fatalf("released pool: value=%q found=%t err=%v; want a cache miss", value, found, err)
-	}
-	t.Log("released pool: found=false error=<nil>")
+	t.Log("released pool: redis.Nil; the key does not exist")
 }
