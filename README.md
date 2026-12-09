@@ -59,7 +59,7 @@ MySQL 集成测试通过 `MSZLU_MYSQL_TEST_ADDR`、`MSZLU_MYSQL_TEST_USER`、`MS
 - 负缓存：TTL 内增加一次相同 ID 的请求，查询计数仍为 1；到期后再查才增至 2。
 - Lua 限流：并发 `requests=40, limit=5` 时有 40 个唯一计数，只有 5 个允许。路由测试 `limit=3, attempts=4` 时创建三行，第四次 429。
 - 租约：A 的 TTL 为 500 毫秒、等待 600 毫秒后，B 可以接手，A 不能再续期或释放。
-- 连接池：`MaxActiveConns=1` 且唯一连接被占用时读取报错；改为 2 后允许借第二条连接，原来要求报错的断言应失败。完成观察后恢复为 1。
+- 连接池：占住唯一连接并直接 GET。`PoolTimeout` 改为 80 毫秒或 120 毫秒，分别观察连接池错误的等待时长；归还连接后 Redis 返回 `redis.Nil`。
 
 `-race` 需要当前 Go 支持的平台、CGO 和 C 编译器。配置完成后可运行 `go test -race -count=1 ./...`。带 `descriptionexercise` 构建标签的扩展测试沿用先修课程的可选题，需要先完成那道题的实现，不属于本课程默认测试集。
 
