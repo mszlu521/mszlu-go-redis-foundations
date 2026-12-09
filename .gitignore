@@ -1,0 +1,7 @@
+*.exe
+*.db
+*.db-shm
+*.db-wal
+.env
+task-api
+redis-probe

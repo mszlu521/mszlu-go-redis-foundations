@@ -1,0 +1,16 @@
+services:
+  redis:
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - redis-lab-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 15
+
+volumes:
+  redis-lab-data:
