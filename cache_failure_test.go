@@ -110,6 +110,14 @@ func TestPoolWaitIsNotCacheMiss(t *testing.T) {
 	if err := held.Ping(ctx).Err(); err != nil {
 		t.Fatal(err)
 	}
+	var heldSecond *redis.Conn
+	if options.MaxActiveConns == 2 {
+		heldSecond = client.Conn()
+		defer heldSecond.Close()
+		if err := heldSecond.Ping(ctx).Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	cache := redisTaskDetailCache{client: client}
 	key := fmt.Sprintf("course:pool:missing:%d", time.Now().UnixNano())
 	_, found, err := cache.Get(ctx, key)
@@ -123,6 +131,11 @@ func TestPoolWaitIsNotCacheMiss(t *testing.T) {
 	}
 	if err := held.Close(); err != nil {
 		t.Fatal(err)
+	}
+	if heldSecond != nil {
+		if err := heldSecond.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	value, found, err := cache.Get(ctx, key)
 	if err != nil || found || value != "" {
