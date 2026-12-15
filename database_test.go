@@ -42,7 +42,7 @@ func TestMySQLConfigurationBuildsLocalUTF8DSN(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.DBName != "mszlu_task_api_lab" || !config.ParseTime || config.Params["charset"] != "utf8mb4" {
+	if config.DBName != "mszlu_task_api_lab" || !config.ParseTime || !config.AllowNativePasswords || config.Params["charset"] != "utf8mb4" {
 		t.Fatalf("unexpected MySQL configuration: %+v", config)
 	}
 }

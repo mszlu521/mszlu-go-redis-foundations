@@ -31,7 +31,8 @@ func TestMySQLTaskAPIIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	database := "go_task_api_test_" + hex.EncodeToString(suffix[:])
-	admin := &mysqlDriver.Config{User: user, Passwd: password, Net: "tcp", Addr: address, DBName: "mysql", ParseTime: true}
+	admin := mysqlDriver.NewConfig()
+	admin.User, admin.Passwd, admin.Net, admin.Addr, admin.DBName, admin.ParseTime = user, password, "tcp", address, "mysql", true
 	adminDB, err := sql.Open("mysql", admin.FormatDSN())
 	if err != nil {
 		t.Fatal("open isolated test instance")
@@ -55,7 +56,10 @@ func TestMySQLTaskAPIIntegration(t *testing.T) {
 		t.Fatal("create isolated test schema")
 	}
 	created = true
-	config := &mysqlDriver.Config{User: user, Passwd: password, Net: "tcp", Addr: address, DBName: database, Params: map[string]string{"charset": "utf8mb4"}, ParseTime: true}
+	config := mysqlDriver.NewConfig()
+	config.User, config.Passwd, config.Net, config.Addr, config.DBName = user, password, "tcp", address, database
+	config.Params = map[string]string{"charset": "utf8mb4"}
+	config.ParseTime = true
 	db, err := openMySQLWithConfig(config)
 	if err != nil {
 		t.Fatal("migrate isolated test schema")

@@ -29,11 +29,19 @@ func mysqlConfigFromEnvironment() (*mysqlDriver.Config, error) {
 	if !schemaName.MatchString(database) {
 		return nil, fmt.Errorf("DB_NAME may contain only letters, numbers and underscores")
 	}
-	return &mysqlDriver.Config{
-		User: user, Passwd: password, Net: "tcp", Addr: address, DBName: database,
-		Params: map[string]string{"charset": "utf8mb4"}, ParseTime: true, Loc: time.UTC,
-		Timeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second,
-	}, nil
+	config := mysqlDriver.NewConfig()
+	config.User = user
+	config.Passwd = password
+	config.Net = "tcp"
+	config.Addr = address
+	config.DBName = database
+	config.Params = map[string]string{"charset": "utf8mb4"}
+	config.ParseTime = true
+	config.Loc = time.UTC
+	config.Timeout = 3 * time.Second
+	config.ReadTimeout = 5 * time.Second
+	config.WriteTimeout = 5 * time.Second
+	return config, nil
 }
 
 func openMySQLDatabase() (*gorm.DB, error) {
